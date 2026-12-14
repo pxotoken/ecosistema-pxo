@@ -254,6 +254,26 @@ async function bootstrap() {
     replyOptions: injectIdentity,
   });
 
+  // /api/admin/investment-types -> api-exchange (authenticated, admin enforced inside).
+  await app.register(httpProxy, {
+    upstream: env.UPSTREAM_API_EXCHANGE,
+    prefix: '/api/admin/investment-types',
+    rewritePrefix: '/api/admin/investment-types',
+    http2: false,
+    preHandler: requireAuth,
+    replyOptions: injectIdentity,
+  });
+
+  // /api/admin/maturity-terms -> api-exchange (authenticated, admin enforced inside).
+  await app.register(httpProxy, {
+    upstream: env.UPSTREAM_API_EXCHANGE,
+    prefix: '/api/admin/maturity-terms',
+    rewritePrefix: '/api/admin/maturity-terms',
+    http2: false,
+    preHandler: requireAuth,
+    replyOptions: injectIdentity,
+  });
+
   // /api/admin/fee-ranges -> api-exchange (authenticated, admin enforced inside).
   await app.register(httpProxy, {
     upstream: env.UPSTREAM_API_EXCHANGE,
