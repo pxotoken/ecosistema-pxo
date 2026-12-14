@@ -20,6 +20,8 @@ export const PATHS = {
     adminWalletStatus: '/dashboard/admin-wallet-status',
     adminPricingRules: '/dashboard/admin-pricing-rules',
     adminFeeRanges: '/dashboard/admin-fee-ranges',
+    adminMaturityTerms: '/dashboard/admin-maturity-terms',
+    adminInvestmentTypes: '/dashboard/admin-investment-types',
     qaMockDeposit: '/dashboard/qa/mock-deposit',
   },
 } as const;
