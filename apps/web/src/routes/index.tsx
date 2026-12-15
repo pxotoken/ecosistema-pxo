@@ -19,6 +19,7 @@ import { PricingRulesAdminPage } from '../components/admin/PricingRulesAdminPage
 import { FeeRangesAdminPage } from '../components/admin/FeeRangesAdminPage';
 import { MaturityTermsAdminPage } from '../components/admin/MaturityTermsAdminPage';
 import { InvestmentTypesAdminPage } from '../components/admin/InvestmentTypesAdminPage';
+import { CdPayoutsAdminPage } from '../components/admin/CdPayoutsAdminPage';
 import { MockDepositPage } from '../components/qa/MockDepositPage';
 import { KYCGuard } from '../components/guards/KYCGuard';
 import { RequireAuth } from './RequireAuth';
@@ -88,6 +89,7 @@ const DASHBOARD_ROUTES = [
   { path: PATHS.dashboard.adminFeeRanges, element: <FeeRangesAdminPage /> },
   { path: PATHS.dashboard.adminMaturityTerms, element: <MaturityTermsAdminPage /> },
   { path: PATHS.dashboard.adminInvestmentTypes, element: <InvestmentTypesAdminPage /> },
+  { path: PATHS.dashboard.adminCdPayouts, element: <CdPayoutsAdminPage /> },
   ...(MOCK_DEPOSITS_ENABLED
     ? [{ path: PATHS.dashboard.qaMockDeposit, element: <MockDepositPage /> }]
     : []),

@@ -22,6 +22,7 @@ export const PATHS = {
     adminFeeRanges: '/dashboard/admin-fee-ranges',
     adminMaturityTerms: '/dashboard/admin-maturity-terms',
     adminInvestmentTypes: '/dashboard/admin-investment-types',
+    adminCdPayouts: '/dashboard/admin-cd-payouts',
     qaMockDeposit: '/dashboard/qa/mock-deposit',
   },
 } as const;

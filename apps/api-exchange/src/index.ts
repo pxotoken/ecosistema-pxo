@@ -13,6 +13,7 @@ import { pricingRulesRoutes } from './routes/admin/pricing-rules.js';
 import { feeRangesRoutes } from './routes/admin/fee-ranges.js';
 import { maturityTermsRoutes } from './routes/admin/maturity-terms.js';
 import { investmentTypesRoutes } from './routes/admin/investment-types.js';
+import { cdPayoutsRoutes } from './routes/admin/cd-payouts.js';
 import { buyPxoMxnRoutes } from './routes/buy-pxo-mxn.js';
 import { sellPxoMxnRoutes } from './routes/sell-pxo-mxn.js';
 import { cdRoutes } from './routes/cd.js';
@@ -48,6 +49,7 @@ async function bootstrap() {
   await app.register(feeRangesRoutes, { prefix: '/api/admin' });
   await app.register(maturityTermsRoutes, { prefix: '/api/admin' });
   await app.register(investmentTypesRoutes, { prefix: '/api/admin' });
+  await app.register(cdPayoutsRoutes, { prefix: '/api/admin' });
 
   // Fiat (MXN) on-ramp (SPEI via Bitso) + off-ramp (SPEI withdrawal via
   // Bitso). Conekta was removed 2026-07-12 due to chargeback risk on

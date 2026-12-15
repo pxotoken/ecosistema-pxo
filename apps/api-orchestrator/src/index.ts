@@ -254,6 +254,16 @@ async function bootstrap() {
     replyOptions: injectIdentity,
   });
 
+  // /api/admin/cd-payouts -> api-exchange (authenticated, admin enforced inside).
+  await app.register(httpProxy, {
+    upstream: env.UPSTREAM_API_EXCHANGE,
+    prefix: '/api/admin/cd-payouts',
+    rewritePrefix: '/api/admin/cd-payouts',
+    http2: false,
+    preHandler: requireAuth,
+    replyOptions: injectIdentity,
+  });
+
   // /api/admin/investment-types -> api-exchange (authenticated, admin enforced inside).
   await app.register(httpProxy, {
     upstream: env.UPSTREAM_API_EXCHANGE,

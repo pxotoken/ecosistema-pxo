@@ -1,6 +1,5 @@
 import type { FastifyInstance, FastifyPluginAsync } from 'fastify';
 import { getContract, readContract, toUnits, toTokens } from 'thirdweb';
-import { getRpcClient, eth_getTransactionReceipt, eth_getTransactionByHash } from 'thirdweb/rpc';
 import { polygon, polygonAmoy } from 'thirdweb/chains';
 import { getServerSupabase } from '../lib/supabase.js';
 import { getServerThirdwebClient } from '../lib/thirdweb-client.js';
@@ -15,9 +14,12 @@ import {
 } from '../config/chains.js';
 import { sendPXOToUser } from '../lib/send-pxo.js';
 import { calculateAccrual, DAY_COUNT_BASIS } from '../lib/cd-interest.js';
+import {
+  fetchConfirmedTransfer,
+  largestTransferTo,
+} from '../lib/pxo-transfer-verify.js';
 
 const CHAIN_MAP = { 137: polygon, 80002: polygonAmoy } as const;
-const TRANSFER_TOPIC = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
 
 /**
  * The PXO contract caps its transfer fee at `require(newBasisPoints < 20)`, so
@@ -44,19 +46,6 @@ interface CreateLockBody {
 interface ConfirmLockBody {
   transactionHash?: string;
   userAddress?: string;
-}
-
-type RpcLog = { address?: string; topics?: readonly string[]; data?: string };
-
-/** Lifted verbatim from sell-pxo-mxn.ts — same log, same shape. */
-function parseTransferLog(log: RpcLog, pxoContractAddress: string) {
-  const addr = (log.address || '').toLowerCase();
-  if (addr !== pxoContractAddress.toLowerCase()) return null;
-  const topics = log.topics || [];
-  if (topics[0] !== TRANSFER_TOPIC) return null;
-  const toAddress = topics[2] ? '0x' + topics[2].slice(-40) : null;
-  const value = log.data && log.data !== '0x' ? BigInt(log.data) : null;
-  return { toAddress: toAddress?.toLowerCase(), value };
 }
 
 /**
@@ -306,44 +295,19 @@ export const cdRoutes: FastifyPluginAsync = async (app: FastifyInstance) => {
       const client = getServerThirdwebClient();
       if (!client) return reply.code(500).send({ error: 'Server client not available' });
 
-      const rpcRequest = getRpcClient({ client, chain });
-
-      const tx = await eth_getTransactionByHash(rpcRequest, {
-        hash: transactionHash as `0x${string}`,
-      });
-      if (!tx) return reply.code(400).send({ error: 'Transaction not found' });
-
-      let receipt: Awaited<ReturnType<typeof eth_getTransactionReceipt>> | null = null;
-      const deadline = Date.now() + 30_000;
-      while (Date.now() < deadline) {
-        try {
-          receipt = await eth_getTransactionReceipt(rpcRequest, {
-            hash: transactionHash as `0x${string}`,
-          });
-          if (receipt && receipt.status === 'success') break;
-          if (receipt && receipt.status === 'reverted') {
-            return reply.code(400).send({ error: 'Transaction failed on chain' });
-          }
-        } catch (err) {
-          req.log.debug({ err }, 'cd/confirm: receipt poll');
-        }
-        await new Promise((r) => setTimeout(r, 2_000));
-      }
-      if (!receipt || receipt.status !== 'success') {
+      const confirmed = await fetchConfirmedTransfer({ client, chain, transactionHash });
+      if (!confirmed.ok) {
         return reply.code(400).send({
-          error:
-            'Transaction not confirmed yet. Please wait a moment and try again — your funds have not been locked.',
+          error: `${confirmed.reason}. Your funds have not been locked.`,
         });
       }
 
-      const txFrom = (tx.from || '').toLowerCase();
-      const txTo = (tx.to || '').toLowerCase();
-      if (txFrom !== userAddress.toLowerCase()) {
+      if (confirmed.from !== userAddress.toLowerCase()) {
         return reply
           .code(400)
           .send({ error: 'Transaction was not sent from the provided user address' });
       }
-      if (txTo !== pxoContractAddress.toLowerCase()) {
+      if (confirmed.to !== pxoContractAddress.toLowerCase()) {
         return reply.code(400).send({ error: 'Transaction is not a PXO transfer' });
       }
 
@@ -369,19 +333,13 @@ export const cdRoutes: FastifyPluginAsync = async (app: FastifyInstance) => {
       const requestedRaw = toUnits(String(cd.requested_pxo), decimals);
       const minAcceptableRaw =
         requestedRaw - (requestedRaw * MAX_FEE_BASIS_POINTS) / 10000n;
-      const expectedReceiver = treasuryAddress.toLowerCase();
 
-      // Credit what arrived, not what was asked for. Several Transfer logs can
-      // appear in one transaction (the fee leg is one), so take the largest
-      // transfer into the treasury.
-      let receivedRaw = 0n;
-      for (const log of receipt.logs || []) {
-        const parsed = parseTransferLog(log, pxoContractAddress);
-        if (!parsed) continue;
-        if (parsed.toAddress === expectedReceiver && parsed.value !== null) {
-          if (parsed.value > receivedRaw) receivedRaw = parsed.value;
-        }
-      }
+      // Credit what arrived, not what was asked for.
+      const receivedRaw = largestTransferTo({
+        receipt: confirmed.receipt,
+        pxoContractAddress,
+        toAddress: treasuryAddress,
+      });
 
       if (receivedRaw === 0n) {
         return reply
