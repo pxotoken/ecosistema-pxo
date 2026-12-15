@@ -81,6 +81,13 @@ export const env = {
   DEPOSIT_MATCH_WORKER_ENABLED:
     process.env.DEPOSIT_MATCH_WORKER_ENABLED !== 'false', // default on
 
+  CD_MATURITY_WORKER_ENABLED:
+    process.env.CD_MATURITY_WORKER_ENABLED !== 'false', // default on
+  // Midnight in Mexico City. Mexico has had no DST since 2022, so -6 holds
+  // all year; this is the knob if that ever changes.
+  CD_MATURITY_WORKER_UTC_HOUR:
+    Number(process.env.CD_MATURITY_WORKER_UTC_HOUR ?? 6),
+
   FIAT_DEMO_SKIP_BITSO_FUNDING_CHECK:
     process.env.FIAT_DEMO_SKIP_BITSO_FUNDING_CHECK === 'true',
 

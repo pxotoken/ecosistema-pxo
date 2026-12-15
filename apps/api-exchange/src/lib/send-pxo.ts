@@ -15,6 +15,7 @@ import {
   decideIssuance,
   hasMinterRole,
   type IssuanceAction,
+  type IssuanceMode,
 } from './pxo-issuance.js';
 import { getServerThirdwebClient } from './thirdweb-client.js';
 import { getDecryptedWalletKey } from './wallet-key.js';
@@ -25,6 +26,21 @@ export interface SendPXOParams {
   quantity: bigint;
   receiverAddress: string;
   chainId: number;
+  /**
+   * Pin this send to one issuance mode instead of the global
+   * PXO_ISSUANCE_MODE. Only narrowing makes sense: a caller that must never
+   * create supply passes 'transfer', and a short treasury then fails loudly
+   * rather than minting.
+   *
+   * Certificate redemptions use this. Paying a CD is principal plus interest,
+   * so it is exactly the case where the treasury can fall short — and interest
+   * paid by minting is interest backed by nothing. Today the operational
+   * wallet has no minter role so `auto` would refuse anyway, but SL-017 is
+   * designed to activate itself the moment addMinter() runs, with no deploy.
+   * This makes the guarantee a property of the call site rather than of chain
+   * state that is planned to change.
+   */
+  issuanceMode?: IssuanceMode;
 }
 
 export interface SendResult {
@@ -44,6 +60,7 @@ export async function sendPXOToUser({
   quantity,
   receiverAddress,
   chainId,
+  issuanceMode,
 }: SendPXOParams): Promise<SendResult> {
   const selectedChain =
     CHAIN_MAP[chainId as SupportedChainId] ?? (env.FORCE_POLYGON_MAINNET ? polygon : polygonAmoy);
@@ -86,7 +103,7 @@ export async function sendPXOToUser({
   // Decide whether to move existing balance or create supply. Only the reads
   // the decision actually needs are made: transfer mode reads nothing extra,
   // and auto checks the minter role only when the balance falls short.
-  const mode = resolveIssuanceMode();
+  const mode = issuanceMode ?? resolveIssuanceMode();
   const decimals = PXO_DECIMALS[selectedChain.id as SupportedChainId] ?? 6;
 
   let balance = 0n;
