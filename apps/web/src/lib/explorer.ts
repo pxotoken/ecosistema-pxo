@@ -6,6 +6,11 @@ export function getExplorerTxUrl(chainId: number | undefined, hash: string): str
   return `https://amoy.polygonscan.com/tx/${hash}`;
 }
 
+export function getExplorerAddressUrl(chainId: number | undefined, address: string): string {
+  if (chainId === CHAIN_IDS.POLYGON) return `https://polygonscan.com/address/${address}`;
+  return `https://amoy.polygonscan.com/address/${address}`;
+}
+
 export function getExplorerTxUrlFromTx(
   tx: { chain_id?: number; txHash?: string },
   fallbackChainId?: number
